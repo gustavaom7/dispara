@@ -7,7 +7,10 @@ import { RAIZ, argumentos, executadoDireto } from './lib/util.mjs';
 import { CATEGORIAS } from './lib/ia/triagem.mjs';
 
 const ICONE = { passou: '✅', falhou: '❌', pulado: '⏭️' };
-const dur = ms => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`);
+function dur(ms) {
+  const segundos = Math.round(ms / 1000);
+  return segundos < 60 ? `${segundos} s` : `${Math.floor(segundos / 60)} min ${segundos % 60} s`;
+}
 const celula = t => String(t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 export function resumoMarkdown(execucoes, { relatorio } = {}) {
@@ -18,7 +21,7 @@ export function resumoMarkdown(execucoes, { relatorio } = {}) {
   const linhas = [
     `### ${conta('falhou') ? '❌' : '✅'} Toolshop · ${ambiente}`,
     '',
-    `**${conta('passou')}** arquivo(s) passaram, **${conta('falhou')}** falharam e **${conta('pulado')}** foram pulados · ${casos.passou} caso(s) ok, ${casos.falhou} com falha${casos.instavel ? `, ${casos.instavel} instável(is)` : ''}${relatorio ? ` · [relatório do Playwright](${relatorio})` : ''}`,
+    `**${conta('passou')}** arquivo(s) passaram, **${conta('falhou')}** falharam e **${conta('pulado')}** foram pulados · ${casos.passou} caso(s) ok, ${casos.falhou} com falha · **${casos.instavel}** passaram após retry${relatorio ? ` · [relatório do Playwright](${relatorio})` : ''}`,
     '',
     '| | Teste | Dispositivo | Conta | Casos | Duração | Erro | Diagnóstico |',
     '| --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -30,14 +33,44 @@ export function resumoMarkdown(execucoes, { relatorio } = {}) {
   return linhas.join('\n');
 }
 
+export function resumoSmoke(relatorio) {
+  const stats = relatorio?.stats;
+  const titulo = '### Smoke · Toolshop local';
+  if (!stats || ![stats.duration, stats.expected, stats.unexpected, stats.flaky, stats.skipped].every(Number.isFinite)) {
+    return { passou: false, markdown: `${titulo}\n\nRelatório Playwright ausente ou inválido.\n` };
+  }
+  const passou = stats.expected > 0 && stats.unexpected === 0 && stats.flaky === 0 && stats.skipped === 0;
+  const markdown = [
+    titulo,
+    '',
+    '| Métrica | Resultado |',
+    '| --- | --- |',
+    `| Duração da sessão do Playwright | ${dur(stats.duration)} |`,
+    `| Passaram de primeira | ${stats.expected} |`,
+    `| Passaram após retry | ${stats.flaky} |`,
+    `| Falharam | ${stats.unexpected} |`,
+    `| Pulados | ${stats.skipped} |`,
+    '',
+  ].join('\n');
+  return { passou, markdown };
+}
+
 if (executadoDireto(import.meta.url)) {
   const a = argumentos();
-  const arquivo = a._[0] && resolve(RAIZ, a._[0]);
-  if (!arquivo || !existsSync(arquivo)) {
-    console.log('### Nenhuma execução registrada\n');
-    process.exit(0);
+  if (typeof a.smoke === 'string') {
+    let relatorio;
+    try { relatorio = JSON.parse(readFileSync(resolve(RAIZ, a.smoke), 'utf8')); } catch { /* resumo registra relatório inválido */ }
+    const { passou, markdown } = resumoSmoke(relatorio);
+    process.stdout.write(markdown);
+    process.exitCode = passou ? 0 : 1;
+  } else {
+    const arquivo = a._[0] && resolve(RAIZ, a._[0]);
+    if (!arquivo || !existsSync(arquivo)) {
+      console.log('### Nenhuma execução registrada\n');
+      process.exit(0);
+    }
+    let execucoes = [];
+    try { execucoes = JSON.parse(readFileSync(arquivo, 'utf8')); } catch { /* arquivo vazio ou corrompido: resumo vazio */ }
+    process.stdout.write(resumoMarkdown(Array.isArray(execucoes) ? execucoes : [], { relatorio: a.relatorio }));
   }
-  let execucoes = [];
-  try { execucoes = JSON.parse(readFileSync(arquivo, 'utf8')); } catch { /* arquivo vazio ou corrompido: resumo vazio */ }
-  process.stdout.write(resumoMarkdown(Array.isArray(execucoes) ? execucoes : [], { relatorio: a.relatorio }));
 }

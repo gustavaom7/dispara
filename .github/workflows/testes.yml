@@ -93,7 +93,10 @@ jobs:
         run: |
           npm run sync
           npx playwright test catalogo/busca.spec.ts --retries=0
-          node -e 'const {stats} = require("./relatorio-json/resultado.json"); if (!stats.expected || stats.skipped) throw new Error("Local smoke must execute without skipped tests")'
+
+      - name: Publica as métricas do smoke
+        if: ${{ !cancelled() }}
+        run: node scripts/resumo-ci.mjs --smoke relatorio-json/resultado.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Exibe logs do Toolshop em caso de falha
         if: failure()

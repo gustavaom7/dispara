@@ -67,3 +67,16 @@ test('resumo do CI mostra o diagnóstico da triagem', async () => {
   e.triagem = { categoria: 'ambiente', confianca: 'alta', modo: 'regras', proximoPasso: 'Rode de novo.' };
   assert.match(resumoMarkdown([e]), /Problema de ambiente \(alta\): Rode de novo\./);
 });
+
+test('resumo do smoke mostra duração e contagens sem aprovar execução incompleta', async () => {
+  const { resumoSmoke } = await import('../resumo-ci.mjs');
+  const stats = { duration: 14953, expected: 3, unexpected: 0, flaky: 0, skipped: 0 };
+  const resultado = resumoSmoke({ stats });
+  assert.equal(resultado.passou, true);
+  assert.match(resultado.markdown, /Duração da sessão do Playwright \| 15 s/);
+  assert.match(resultado.markdown, /Passaram após retry \| 0/);
+  assert.equal(resumoSmoke().passou, false);
+  for (const alteracao of [{ expected: 0 }, { unexpected: 1 }, { flaky: 1 }, { skipped: 1 }]) {
+    assert.equal(resumoSmoke({ stats: { ...stats, ...alteracao } }).passou, false);
+  }
+});
