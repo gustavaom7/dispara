@@ -45,7 +45,8 @@ jobs:
 
   smoke-local:
     name: Smoke · Toolshop local
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # O push a main alimenta o cache que os próximos PRs podem restaurar.
+    if: github.event_name != 'schedule'
     needs: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -53,6 +54,7 @@ jobs:
       contents: read
     env:
       AMBIENTE: toolshop-local
+      COMPOSE_PROJECT_NAME: dispara-smoke
       SPRINT: sprint5
       DISABLE_LOGGING: 'true'
       NG_CLI_ANALYTICS: 'false'
@@ -66,19 +68,41 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - name: Baixa a revisão do Toolshop usada pelo mapa de seletores
+        id: toolshop
         run: |
           ref=$(node -p 'require("./ref/toolshop-seletores.json").commit')
           git init -q "$RUNNER_TEMP/toolshop"
           git -C "$RUNNER_TEMP/toolshop" fetch --depth=1 https://github.com/testsmith-io/practice-software-testing.git "$ref"
           git -C "$RUNNER_TEMP/toolshop" checkout --detach FETCH_HEAD
+          echo "commit=$ref" >> "$GITHUB_OUTPUT"
           echo "APP_VERSION=$ref" >> "$GITHUB_ENV"
           echo "TOOLSHOP_UI_DIR=$RUNNER_TEMP/toolshop/sprint5/UI" >> "$GITHUB_ENV"
+
+      - name: Restaura o cache das imagens do Toolshop
+        id: imagens
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/toolshop-images.tar
+          key: toolshop-images-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolshop.outputs.commit }}
+
+      - name: Prepara as imagens da API e do Nginx
+        working-directory: ${{ runner.temp }}/toolshop
+        run: |
+          arquivo="$RUNNER_TEMP/toolshop-images.tar"
+          imagens=("${COMPOSE_PROJECT_NAME}-laravel-api" "${COMPOSE_PROJECT_NAME}-web")
+          if [[ -f "$arquivo" ]] && docker image load --input "$arquivo" && docker image inspect "${imagens[@]}" >/dev/null; then
+            echo 'Imagens do Toolshop restauradas do cache.' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            docker compose -f docker-compose.yml build laravel-api web
+            echo 'Imagens do Toolshop compiladas neste job.' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Sobe a API e recria os dados de teste
         working-directory: ${{ runner.temp }}/toolshop
         run: |
           toolshop() { docker compose -f docker-compose.yml "$@"; }
-          toolshop up -d --build mariadb laravel-api web
+          toolshop up -d --no-build mariadb laravel-api web
           toolshop exec -T -u root laravel-api composer install --no-dev --optimize-autoloader --no-interaction
           toolshop exec -T -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
           timeout 90 bash -c 'until docker compose -f docker-compose.yml exec -T mariadb mysql --protocol=tcp -h 127.0.0.1 -u user -proot toolshop -e "SELECT 1" >/dev/null 2>&1; do sleep 2; done'
@@ -97,6 +121,11 @@ jobs:
       - name: Publica as métricas do smoke
         if: ${{ !cancelled() }}
         run: node scripts/resumo-ci.mjs --smoke relatorio-json/resultado.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Exporta as imagens para as próximas execuções
+        if: steps.imagens.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: docker image save --output "$RUNNER_TEMP/toolshop-images.tar" "${COMPOSE_PROJECT_NAME}-laravel-api" "${COMPOSE_PROJECT_NAME}-web"
 
       - name: Exibe logs do Toolshop em caso de falha
         if: failure()

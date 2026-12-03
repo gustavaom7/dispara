@@ -16,3 +16,5 @@ Dispara lets a QA or product teammate run a published Playwright test from a sha
 | Expected defects | 3 of 3 detected. The cases covered product ID types, a missing product's HTTP status, and an accessible name on a login button. | [Comparison job](https://github.com/gustavaom7/dispara/actions/runs/47103991371/job/144250929211) |
 
 The local smoke covers search. The wider public suite provides coverage of journeys such as cart and checkout. Track the full job time alongside the browser session time when changing CI, and use public retry counts and the defect comparison to check how the broader suite behaves over time. The figures above are a dated baseline from individual runs.
+
+The workflow caches the built API and Nginx images for the exact Toolshop revision and runner platform. Every smoke still starts fresh containers and recreates the database. With an empty cache, the runner builds the images from the pinned checkout. [Workflow](../.github/workflows/testes.yml)
