@@ -4,7 +4,7 @@ Dispara lets a QA or product teammate run a published Playwright test from a sha
 
 ## The decision
 
-- **Require a small local smoke before merge.** Reuse the published search spec in Chromium desktop and mobile. Start the Toolshop commit recorded in the selector map, seed a fresh database, and use zero Playwright retries. GitHub requires both the smoke and the script checks on `main`. [Workflow](../.github/workflows/testes.yml) · [Branch rule](https://github.com/gustavaom7/dispara/rules/28654883)
+- **Require a small local smoke before merge.** Start with the published search spec in Chromium desktop and mobile. The smoke now also checks the cart journey that timed out in the public run. Start the Toolshop commit recorded in the selector map, seed a fresh database, and use zero Playwright retries. GitHub requires both the smoke and the script checks on `main`. [Workflow](../.github/workflows/testes.yml) · [Branch rule](https://github.com/gustavaom7/dispara/rules/28654883)
 - **Keep the broader public runs.** They still exercise UI, API, and accessibility against the public Toolshop on `main`, on a schedule, and on demand. The defect comparison checks whether the same case passed on stable and failed with the expected signature in every `com-bugs` attempt. An unrelated error or a missing result leaves the detection inconclusive. [Expected defects](../config/defeitos-esperados.json)
 
 ## Baseline measurements
@@ -15,6 +15,8 @@ Dispara lets a QA or product teammate run a published Playwright test from a sha
 | Public stable customer suite | 1 case passed only after retry. The same run had 27 first-attempt passes and 3 skipped cases. | [Stable customer job](https://github.com/gustavaom7/dispara/actions/runs/47103991371/job/144245305449) |
 | Expected defects | 3 of 3 detected. The cases covered product ID types, a missing product's HTTP status, and an accessible name on a login button. | [Comparison job](https://github.com/gustavaom7/dispara/actions/runs/47103991371/job/144250929211) |
 
-The local smoke covers search. The wider public suite provides coverage of journeys such as cart and checkout. Track the full job time alongside the browser session time when changing CI, and use public retry counts and the defect comparison to check how the broader suite behaves over time. The figures above are a dated baseline from individual runs.
+The local smoke checks search and verifies that two units reach the cart and the line total matches the unit price. The wider public suite also covers checkout. Track the full job time alongside the browser session time when changing CI, and use public retry counts and the defect comparison to check how the broader suite behaves over time. The figures above are a dated baseline from individual runs.
 
 The workflow caches the built API and Nginx images for the exact Toolshop revision and runner platform. Every smoke still starts fresh containers and recreates the database. With an empty cache, the runner builds the images from the pinned checkout. [Workflow](../.github/workflows/testes.yml)
+
+In two runs of the same commit, the cold smoke took 5 min 02 s and the cached smoke took 2 min 20 s. All three cases in that baseline passed in both runs. [Cold job](https://github.com/gustavaom7/dispara/actions/runs/47129512482/job/144335619631) · [Cached job](https://github.com/gustavaom7/dispara/actions/runs/47129512482/job/144339608941)

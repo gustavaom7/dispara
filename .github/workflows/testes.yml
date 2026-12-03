@@ -113,10 +113,10 @@ jobs:
         working-directory: ${{ runner.temp }}/toolshop/sprint5/UI
         run: npm ci --legacy-peer-deps
 
-      - name: Roda a busca publicada em desktop e mobile
+      - name: Roda busca e carrinho em desktop e mobile
         run: |
           npm run sync
-          npx playwright test catalogo/busca.spec.ts --retries=0
+          npx playwright test catalogo/busca.spec.ts carrinho/adicionar-produto.spec.ts --retries=0
 
       - name: Publica as métricas do smoke
         if: ${{ !cancelled() }}
