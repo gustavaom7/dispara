@@ -126,6 +126,9 @@ main { min-width: 0; display: grid; gap: 28px; padding-bottom: 96px }
 .card-h h2 { font: 650 19px/1.2 var(--f-display); font-weight: 650; margin: 0 }
 .card-h .link { font-size: 14px }
 .card-b { padding: 4px 20px 20px }
+.overview { display: grid; gap: 24px }
+.overview .card-b p { margin: 0 0 14px; color: var(--tinta-2) }
+.overview a.btn { text-decoration: none }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--fio-2); background: var(--folha); font-weight: 600; font-size: 14px; white-space: nowrap; transition: background .15s, border-color .15s, transform .15s }
 .btn:hover { border-color: var(--tinta-3) }
 .btn:active { transform: translateY(1px) }
@@ -589,7 +592,7 @@ const DADOS = "__DADOS__";
 (function () {
   if (typeof DADOS === 'string') { document.getElementById('view').innerHTML = '<p class="vazio">Gere o site com <code>npm run site</code>.</p>'; return; }
 
-  const { manifesto, ambientes, avatares, historico, demo, repo, nomesAreas = {}, execucoes: execBrutas = [], fonteExecucoes = 'nenhuma', rascunhos = [] } = DADOS;
+  const { manifesto, ambientes, avatares, historico, demo, repo, nomesAreas = {}, execucoes: execBrutas = [], fonteExecucoes = 'nenhuma', rascunhos = [], temRelatorioEstavel = false } = DADOS;
   const testes = manifesto.testes;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -709,6 +712,9 @@ const DADOS = "__DADOS__";
       { v: 'contas', nome: 'Contas e ambientes', ic: 'contas' },
       { v: 'primeiro-acesso', nome: 'Primeiro acesso', ic: 'bandeira', badge: () => S.passos.size < 4 ? `${S.passos.size}/4` : null },
     ] },
+    { grupo: 'Sobre', itens: [
+      { v: 'overview', nome: 'English overview', ic: 'info', lang: 'en' },
+    ] },
     { grupo: 'Administração', admin: true, itens: [
       { v: 'publicacoes', nome: 'Publicações', ic: 'upload' },
       { v: 'revisao', nome: 'Revisão de segurança', ic: 'escudo', badge: () => totalAvisos ? { n: totalAvisos, alerta: true } : null },
@@ -722,7 +728,7 @@ const DADOS = "__DADOS__";
       <div class="ngrupo"><span class="nrot">${g.grupo}</span>${g.itens.map(i => {
         const b = i.badge?.();
         const badge = b == null ? '' : typeof b === 'object' ? `<span class="nbadge alerta">${b.n}</span>` : `<span class="nbadge">${esc(b)}</span>`;
-        return `<button class="nitem" data-acao="nav" data-v="${i.v}" aria-current="${S.view === i.v ? 'page' : 'false'}">${icon(i.ic)}<span>${i.nome}</span>${badge}</button>`;
+        return `<button class="nitem" data-acao="nav" data-v="${i.v}" aria-current="${S.view === i.v ? 'page' : 'false'}">${icon(i.ic)}<span${i.lang ? ` lang="${i.lang}"` : ''}>${i.nome}</span>${badge}</button>`;
       }).join('')}</div>`).join('');
     $('papel').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === S.papel)));
     const pessoa = S.papel === 'admin' ? ['Gustavo', 'Admin, publica testes'] : ['Ana Ribeiro', 'Membro, roda testes'];
@@ -731,15 +737,59 @@ const DADOS = "__DADOS__";
 
   function navegar(v) {
     if (!permitido(v)) v = 'inicio';
+    const mudouIdioma = v === 'overview' || S.view === 'overview';
     S.view = v;
     try { history.replaceState(null, '', '#' + v); } catch {}
     fecharMenu();
     render();
     window.scrollTo({ top: 0 });
+    if (mudouIdioma) {
+      const titulo = $('view').querySelector('h1');
+      titulo?.setAttribute('tabindex', '-1');
+      titulo?.focus({ preventScroll: true });
+    }
   }
 
   // ---------- views ----------
   const VIEWS = {};
+
+  VIEWS.overview = () => {
+    const repositorio = String(repo).replace(/\/$/, '').replace(/\.git$/, '');
+    const github = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(repositorio);
+    return `
+      <section class="overview" lang="en" aria-labelledby="overview-title">
+        <header class="vh">
+          <div>
+            <h1 id="overview-title">Dispara · QA portfolio</h1>
+            <p>A self-service Playwright catalog. Test authors publish reviewed specs, and teammates pick a test, environment, and demo account to run locally.</p>
+          </div>
+          <div class="acoes">
+            ${temRelatorioEstavel ? `<a class="btn primario" href="./relatorios/estavel/cliente/">${icon('play')}View the Playwright report</a>` : ''}
+            ${github ? `<a class="btn" href="${esc(repositorio)}/blob/main/docs/ci-case-study.md">${icon('codigo')}Read the QA case study</a>` : ''}
+          </div>
+        </header>
+        <div class="grade-cards">
+          <article class="card">
+            <div class="card-h"><h2>Run a catalog test</h2></div>
+            <div class="card-b"><p>Pick a published test in the catalog and copy its command. The Portuguese catalog includes browser, API, and accessibility cases.</p>
+              <a class="link" href="#testes">Browse tests in Portuguese</a>
+            </div>
+          </article>
+          ${github ? `<article class="card">
+            <div class="card-h"><h2>Review an AI draft</h2></div>
+            <div class="card-b"><p>Replay the Favorites story to see the checks reject an invalid selector and a fixed wait. The corrected draft is ready for human review.</p>
+              <a class="link" href="${esc(repositorio)}/blob/main/docs/demo.md">Replay the walkthrough</a>
+            </div>
+          </article>` : ''}
+          <article class="card">
+            <div class="card-h"><h2>Inspect CI evidence</h2></div>
+            <div class="card-b"><p>A pinned Toolshop smoke runs before merge. Public runs publish reports and show whether the suite detected the expected defects.</p>
+              ${github ? `<a class="link" href="${esc(repositorio)}/actions">View GitHub Actions runs</a>` : '<a class="link" href="#execucoes">Open execution history</a>'}
+            </div>
+          </article>
+        </div>
+      </section>`;
+  };
 
   VIEWS.inicio = () => {
     const h = new Date().getHours();

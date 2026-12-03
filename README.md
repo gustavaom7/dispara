@@ -4,7 +4,7 @@
 
 **A self-service Playwright test catalog for QA and product teams.** Test authors publish reviewed specs. Teammates pick an environment and a test account in the catalog, copy a command, and run the test locally. GitHub Actions runs the same published specs and shares the reports with the team.
 
-[Open the catalog](https://gustavaom7.github.io/dispara/) · [Walk through the demo](docs/demo.md) · [Read the QA case study](docs/ci-case-study.md) · [View the latest Playwright report](https://gustavaom7.github.io/dispara/relatorios/estavel/cliente/)
+[Open the English catalog overview](https://gustavaom7.github.io/dispara/#overview) · [Walk through the demo](docs/demo.md) · [Read the QA case study](docs/ci-case-study.md) · [View the latest Playwright report](https://gustavaom7.github.io/dispara/relatorios/estavel/cliente/)
 
 ```sh
 # From the repository root with Node.js 22 and npm. No AI API key needed.
