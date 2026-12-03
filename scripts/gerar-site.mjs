@@ -43,7 +43,8 @@ const dados = {
   fonteExecucoes,
   rascunhos: listarRascunhos().map(({ pasta, ...r }) => r),
   demo: Boolean(a.demo),
-  repo: a.repo ?? 'https://github.com/SEU-USUARIO/dispara.git',
+  repo: a.repo ?? 'https://github.com/gustavaom7/dispara.git',
+  temRelatorioEstavel: existsSync(join(RAIZ, 'relatorios', 'estavel', 'cliente', 'index.html')),
 };
 
 /** Fontes do design system embutidas como data URI: o site não depende de CDN de fontes (nem o artifact da demo). */
