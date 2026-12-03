@@ -1,0 +1,18 @@
+# A pull-request smoke test the team can trust
+
+Dispara lets a QA or product teammate run a published Playwright test from a shared catalog. Its pull-request checks originally ran against the public Toolshop, where the application, test accounts, and seeded data are shared with other users. On November 29, 2026, four cases failed in the stable customer job, including a mobile cart timeout. A December 2 run on the same Dispara commit passed. The run history showed intermittent behavior. The timeout alone left its cause open. [November 29 run](https://github.com/gustavaom7/dispara/actions/runs/46292070635/job/141437974739) · [December 2 run](https://github.com/gustavaom7/dispara/actions/runs/46828532528)
+
+## The decision
+
+- **Require a small local smoke before merge.** Reuse the published search spec in Chromium desktop and mobile. Start the Toolshop commit recorded in the selector map, seed a fresh database, and use zero Playwright retries. GitHub requires both the smoke and the script checks on `main`. [Workflow](../.github/workflows/testes.yml) · [Branch rule](https://github.com/gustavaom7/dispara/rules/28654883)
+- **Keep the broader public runs.** They still exercise UI, API, and accessibility against the public Toolshop on `main`, on a schedule, and on demand. The defect comparison checks whether the same case passed on stable and failed with the expected signature in every `com-bugs` attempt. An unrelated error or a missing result leaves the detection inconclusive. [Expected defects](../config/defeitos-esperados.json)
+
+## Baseline measurements
+
+| Measure | Observed on December 3, 2026 | Evidence |
+| --- | --- | --- |
+| Local smoke | 3 of 3 passed on the first attempt. The Playwright session took 15 s and the full job, including setup, took 4 min 34 s. | [PR smoke job](https://github.com/gustavaom7/dispara/actions/runs/47103994700/job/144245186467) |
+| Public stable customer suite | 1 case passed only after retry. The same run had 27 first-attempt passes and 3 skipped cases. | [Stable customer job](https://github.com/gustavaom7/dispara/actions/runs/47103991371/job/144245305449) |
+| Expected defects | 3 of 3 detected. The cases covered product ID types, a missing product's HTTP status, and an accessible name on a login button. | [Comparison job](https://github.com/gustavaom7/dispara/actions/runs/47103991371/job/144250929211) |
+
+The local smoke covers search. The wider public suite provides coverage of journeys such as cart and checkout. Track the full job time alongside the browser session time when changing CI, and use public retry counts and the defect comparison to check how the broader suite behaves over time. The figures above are a dated baseline from individual runs.

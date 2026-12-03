@@ -1,5 +1,12 @@
 # Changelog
 
+## CI reliability · 2026-12-03
+
+- Added an English product overview and a reproducible walkthrough of a Playwright draft from generation to human review.
+- Made script checks and a pinned local Toolshop smoke required for pull requests. The smoke reuses the published search cases, seeds a fresh database, and runs with zero retries.
+- Added a public comparison for three expected Toolshop defects. It checks the exact failure against a passing stable case from the same run.
+- Added visible Playwright duration and retry outcomes to CI summaries. The [QA case study](docs/ci-case-study.md) links the baseline and the measured results.
+
 ## Design system · 23/10/2026 (branch `design-system`)
 
 - Novo visual "bancada de ensaio": papel claro, marca-texto amarelo como assinatura, glifos de status com forma própria, etiquetas de amostra nos rascunhos de IA e linhas de trace nos passos e no histórico. Guia em `docs/design-system.md`.
