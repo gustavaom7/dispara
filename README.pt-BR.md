@@ -1,6 +1,6 @@
 # Dispara
 
-**Catálogo self-service de testes Playwright, com um gerador de testes por IA.** Quem escreve os testes publica; o resto do time escolhe **ambiente** e **conta de teste** num site, copia um comando e roda na própria máquina. O Claude transforma histórias de usuário em casos de teste e rascunhos Playwright, que só entram no catálogo depois de passar em checagens automáticas e numa revisão humana. O CI roda tudo todo dia e o site mostra os resultados.
+**Catálogo self-service de testes Playwright, com um gerador de testes por IA.** Quem escreve os testes publica; o resto do time escolhe **ambiente** e **conta de teste** num site, copia um comando e roda na própria máquina. O Claude transforma histórias de usuário em casos de teste e rascunhos Playwright, que só entram no catálogo depois de passar em checagens automáticas e numa revisão humana. O CI roda as suítes públicas todo dia e o site mostra os resultados. PRs rodam um smoke de busca com banco recriado e a revisão do Toolshop registrada no mapa de seletores.
 
 Os testes rodam de verdade contra o [Toolshop](https://practicesoftwaretesting.com), uma loja pública feita para prática de automação, em duas versões: a **estável** e uma **com bugs plantados de propósito**.
 

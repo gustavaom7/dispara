@@ -7,6 +7,8 @@ try { process.loadEnvFile(join(__dirname, '.env')); } catch { /* sem .env: a fix
 
 const ambiente = ambienteAtual();
 const CI = Boolean(process.env.CI);
+const toolshopLocal = ambiente.id === 'toolshop-local';
+const toolshopUI = process.env.TOOLSHOP_UI_DIR;
 
 export default defineConfig({
   testDir: process.env.DISPARA_PASTA ?? 'meus-testes',
@@ -28,11 +30,20 @@ export default defineConfig({
     ...(CI ? [['github'] as ['github']] : []),
   ],
   metadata: { ambiente: ambiente.id },
+  ...(toolshopLocal && toolshopUI ? {
+    webServer: {
+      command: 'npm start -- --host localhost',
+      cwd: toolshopUI,
+      url: ambiente.baseURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  } : {}),
   use: {
     baseURL: ambiente.baseURL,
     testIdAttribute: 'data-test',
     locale: 'en-US',
-    trace: CI ? 'on-first-retry' : 'retain-on-failure',
+    trace: CI && !toolshopLocal ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     // No CI o trace já basta; vídeo de cada falha deixava o artefato com 450 MB
     video: CI ? 'off' : 'retain-on-failure',

@@ -24,7 +24,7 @@ The recorded Favorites example generates a draft, catches a selector that does n
 
 - **Isolation.** Playwright fixtures and page objects give specs a shared setup. Guest checkout and unique registration data reduce dependence on shared accounts and existing records. [Fixtures](fixtures.ts) · [Checkout scenarios](exemplo-autor/checkout/)
 - **Layered checks.** The suite covers browser journeys, API behavior, axe accessibility checks, and a Chromium mobile project for UI smoke tests. [Example specs](exemplo-autor/) · [Playwright configuration](playwright.config.ts)
-- **CI signal.** Script tests, type checking, linting, and validation against the versioned selector map run before the browser tests. The public Toolshop can vary between runs. The `com-bugs` job provides comparison evidence and its failures are tolerated by the workflow. [CI workflow](.github/workflows/testes.yml)
+- **CI signal.** Pull requests run script checks and a desktop and mobile search smoke against a fresh database and the Toolshop commit recorded in the selector map. The smoke runs without retries. The public suites run on `main`, on a schedule, and on demand. The `com-bugs` job provides comparison evidence and tolerates failures. [CI workflow](.github/workflows/testes.yml)
 
 ## Run a catalog test locally
 
