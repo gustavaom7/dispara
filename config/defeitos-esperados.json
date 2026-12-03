@@ -1,0 +1,26 @@
+[
+  {
+    "id": "produto-id-numerico",
+    "descricao": "A listagem retorna um ID numérico no lugar de texto.",
+    "arquivo": "api/produtos.spec.ts",
+    "projeto": "chromium",
+    "caso": "lista produtos com paginação @smoke",
+    "trechos": ["Expected: \"string\"", "Received: \"number\""]
+  },
+  {
+    "id": "produto-inexistente-retorna-200",
+    "descricao": "A API retorna 200 para um produto inexistente.",
+    "arquivo": "api/produtos.spec.ts",
+    "projeto": "chromium",
+    "caso": "retorna 404 para produto que não existe",
+    "trechos": ["Expected: 404", "Received: 200"]
+  },
+  {
+    "id": "login-botao-sem-nome",
+    "descricao": "O axe encontra botão sem nome acessível na tela de login.",
+    "arquivo": "acessibilidade/paginas-principais.spec.ts",
+    "projeto": "chromium",
+    "caso": "login sem violações críticas @a11y",
+    "trechos": ["violações críticas de acessibilidade", "button-name: Buttons must have discernible text"]
+  }
+]

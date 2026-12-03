@@ -112,7 +112,7 @@ O arquivo `exemplo-autor/admin/pedidos.spec.ts` tem um caminho pessoal e um e-ma
 - **Compra como convidado e cadastro com usuário novo.** O Toolshop é compartilhado: os testes que criam dados não dependem do carrinho nem do histórico de ninguém.
 - **Asserções relativas, não valores fixos.** O detalhe do produto compara com o preço da listagem, e a ordenação confere a ordem, em vez de esperar preços escritos no teste.
 - **Uma nova tentativa só no CI.** Separa instabilidade do site público (marcada como "instável" no site) de falha de verdade.
-- **"Com bugs" não derruba o pipeline.** Falhar lá é o resultado esperado e mostra os testes pegando defeitos.
+- **Defeitos esperados no Toolshop público.** A checagem compara [três defeitos catalogados](config/defeitos-esperados.json) com a execução estável. Só conta como detectado quando o controle passa e todas as tentativas em `com-bugs` falham com a assinatura prevista.
 
 ## Comandos
 

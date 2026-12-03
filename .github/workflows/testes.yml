@@ -122,7 +122,7 @@ jobs:
       fail-fast: false
       matrix:
         ambiente: [estavel, com-bugs]
-    # Em "com-bugs" as falhas são esperadas: não derrubam o pipeline
+    # O job de comparação valida os defeitos esperados separadamente.
     continue-on-error: ${{ matrix.ambiente == 'com-bugs' }}
     permissions:
       contents: read
@@ -156,6 +156,13 @@ jobs:
           RESULTADOS_DIR: test-results/admin
         run: npm run t -- pedidos login --ambiente=${{ matrix.ambiente }} --avatar=admin --sem-sync
 
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: relatorio-cliente-${{ matrix.ambiente }}
+          path: relatorio-json/cliente.json
+          retention-days: 14
+
       - name: Registra os resultados
         if: ${{ !cancelled() }}
         run: |
@@ -187,6 +194,26 @@ jobs:
             relatorios/
             parcial/
           retention-days: 14
+
+  defeitos-esperados:
+    name: Defeitos esperados · Toolshop público
+    needs: testes
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: relatorio-cliente-*
+          path: relatorios-defeitos
+      - name: Compara a execução estável com os defeitos esperados
+        run: |
+          set -o pipefail
+          node scripts/verificar-defeitos.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
   site:
     name: Publica site e relatórios
