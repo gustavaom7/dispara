@@ -113,13 +113,14 @@ jobs:
         working-directory: ${{ runner.temp }}/toolshop/sprint5/UI
         run: npm ci --legacy-peer-deps
 
-      - name: Roda busca, carrinho e API de produtos
+      - name: Roda busca, carrinho, checkout e API de produtos
         run: |
           npm run sync
           npx playwright test --retries=0 \
             catalogo/busca.spec.ts \
             carrinho/adicionar-produto.spec.ts \
-            api/produtos.spec.ts
+            api/produtos.spec.ts \
+            checkout/compra-como-convidado.spec.ts
 
       - name: Publica as métricas do smoke
         if: ${{ !cancelled() }}

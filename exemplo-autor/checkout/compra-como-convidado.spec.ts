@@ -1,6 +1,6 @@
 import { test, expect, pessoaNova } from '../../fixtures';
 
-test('compra como convidado até o número da fatura @destrutivo', async ({ catalogo, produto, menu, carrinho, checkout }) => {
+test('compra como convidado até o número da fatura @destrutivo', async ({ ambiente, catalogo, produto, menu, carrinho, checkout }) => {
   // Convidado, e não uma conta pública: não depende do carrinho de mais ninguém.
   const pessoa = pessoaNova();
   await catalogo.abrirProduto('Combination Pliers');
@@ -12,7 +12,7 @@ test('compra como convidado até o número da fatura @destrutivo', async ({ cata
     await carrinho.avancar();
   });
   await test.step('identificação como convidado', () => checkout.continuarComoConvidado(pessoa));
-  await test.step('endereço', () => checkout.preencherEndereco());
+  await test.step('endereço', () => checkout.preencherEndereco(undefined, { consultarCep: ambiente.id === 'toolshop-local' }));
   await test.step('pagamento na entrega', () => checkout.pagarNaEntrega());
 
   // O número da fatura vem dentro do texto de confirmação, sem elemento próprio
