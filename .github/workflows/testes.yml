@@ -3,7 +3,7 @@ name: Testes
 on:
   push:
     branches: [main]
-  # Roda tudo antes do merge; o job do site só publica a partir do main
+  # PRs validam os scripts e rodam o smoke local. O Toolshop público roda fora do PR.
   pull_request:
     branches: [main]
   schedule:
@@ -38,12 +38,83 @@ jobs:
       - name: Rascunhos de IA continuam válidos
         run: npm run checar:rascunhos
       - name: Seletores contra o código atual do Toolshop
+        if: github.event_name != 'pull_request'
         # Só avisa: se o Toolshop mudou, o mapa em ref/ precisa ser atualizado (npm run mapear)
         continue-on-error: true
         run: npm run checar -- --atualizar
 
+  smoke-local:
+    name: Smoke · Toolshop local
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      AMBIENTE: toolshop-local
+      SPRINT: sprint5
+      DISABLE_LOGGING: 'true'
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Baixa a revisão do Toolshop usada pelo mapa de seletores
+        run: |
+          ref=$(node -p 'require("./ref/toolshop-seletores.json").commit')
+          git init -q "$RUNNER_TEMP/toolshop"
+          git -C "$RUNNER_TEMP/toolshop" fetch --depth=1 https://github.com/testsmith-io/practice-software-testing.git "$ref"
+          git -C "$RUNNER_TEMP/toolshop" checkout --detach FETCH_HEAD
+          echo "APP_VERSION=$ref" >> "$GITHUB_ENV"
+          echo "TOOLSHOP_UI_DIR=$RUNNER_TEMP/toolshop/sprint5/UI" >> "$GITHUB_ENV"
+
+      - name: Sobe a API e recria os dados de teste
+        working-directory: ${{ runner.temp }}/toolshop
+        run: |
+          toolshop() { docker compose -f docker-compose.yml "$@"; }
+          toolshop up -d --build mariadb laravel-api web
+          toolshop exec -T -u root laravel-api composer install --no-dev --optimize-autoloader --no-interaction
+          toolshop exec -T -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
+          timeout 90 bash -c 'until docker compose -f docker-compose.yml exec -T mariadb mysql --protocol=tcp -h 127.0.0.1 -u user -proot toolshop -e "SELECT 1" >/dev/null 2>&1; do sleep 2; done'
+          toolshop exec -T laravel-api php artisan migrate:fresh --seed --force
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 10 http://localhost:8091/products -o /dev/null
+
+      - name: Instala a UI do Toolshop a partir do lockfile
+        working-directory: ${{ runner.temp }}/toolshop/sprint5/UI
+        run: npm ci --legacy-peer-deps
+
+      - name: Roda a busca publicada em desktop e mobile
+        run: |
+          npm run sync
+          npx playwright test catalogo/busca.spec.ts --retries=0
+          node -e 'const {stats} = require("./relatorio-json/resultado.json"); if (!stats.expected || stats.skipped) throw new Error("Local smoke must execute without skipped tests")'
+
+      - name: Exibe logs do Toolshop em caso de falha
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/toolshop/docker-compose.yml" ]; then
+            cd "$RUNNER_TEMP/toolshop"
+            docker compose -f docker-compose.yml logs --no-color --tail=80 mariadb laravel-api web
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: resultado-smoke-toolshop-local
+          path: |
+            playwright-report/
+            relatorio-json/
+          retention-days: 14
+
   testes:
     name: Playwright · ${{ matrix.ambiente }}
+    if: github.event_name != 'pull_request'
     needs: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -55,7 +126,6 @@ jobs:
     continue-on-error: ${{ matrix.ambiente == 'com-bugs' }}
     permissions:
       contents: read
-      pull-requests: write
     env:
       AMBIENTE: ${{ matrix.ambiente }}
     steps:
@@ -108,22 +178,6 @@ jobs:
       - name: Resumo na página da execução
         if: ${{ !cancelled() }}
         run: npm run -s resumo -- parcial/${{ matrix.ambiente }}.json --relatorio "$PAGES_URL/relatorios/${{ matrix.ambiente }}/cliente/" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Comenta o resultado no PR
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          npm run -s comentario -- parcial/${{ matrix.ambiente }}.json relatorio-json/cliente.json relatorio-json/admin.json \
-            --ambiente ${{ matrix.ambiente }} > comentario.md
-          marca="<!-- dispara:${{ matrix.ambiente }} -->"
-          id=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marca\")) | .id" | tail -1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" -F body=@comentario.md > /dev/null
-          else
-            gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -F body=@comentario.md > /dev/null
-          fi
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

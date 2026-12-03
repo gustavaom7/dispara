@@ -13,6 +13,9 @@ export const avatares = ler<Avatar[]>('avatares.json');
 
 export function ambienteAtual(): Ambiente {
   const id = process.env.AMBIENTE ?? ambientes.find(a => a.padrao)?.id ?? ambientes[0].id;
+  if (id === 'toolshop-local') {
+    return { id, nome: 'Toolshop local', baseURL: 'http://localhost:4200', apiURL: 'http://localhost:8091' };
+  }
   const ambiente = ambientes.find(a => a.id === id);
   if (!ambiente) throw new Error(`Ambiente "${id}" não existe em config/ambientes.json. Opções: ${ambientes.map(a => a.id).join(', ')}`);
   return ambiente;
