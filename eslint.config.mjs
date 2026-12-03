@@ -5,11 +5,11 @@ import playwright from 'eslint-plugin-playwright';
 export default tseslint.config(
   { ignores: ['node_modules/', 'publicados/', 'meus-testes/', 'site/', 'scripts/', 'playwright-report/', 'test-results/', 'rascunhos-ia/.verificacao/'] },
   {
-    files: ['exemplo-autor/**/*.ts', 'rascunhos-ia/**/*.ts', 'paginas/**/*.ts', 'fixtures.ts', 'ambiente.ts', 'playwright.config.ts'],
+    files: ['exemplo-autor/**/*.ts', 'rascunhos-ia/**/*.ts', 'paginas/**/*.ts', 'fixtures.ts', 'ambiente.ts', 'playwright*.config.ts', 'tests/site/**/*.ts'],
     extends: [tseslint.configs.recommended],
   },
   {
-    files: ['exemplo-autor/**/*.spec.ts', 'rascunhos-ia/**/*.spec.ts'],
+    files: ['exemplo-autor/**/*.spec.ts', 'rascunhos-ia/**/*.spec.ts', 'tests/site/**/*.spec.ts'],
     ...playwright.configs['flat/recommended'],
     rules: {
       ...playwright.configs['flat/recommended'].rules,

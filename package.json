@@ -8,6 +8,7 @@
     "publicar": "node scripts/publicar.mjs",
     "sync": "node scripts/sincronizar.mjs",
     "site": "node scripts/gerar-site.mjs",
+    "test:site": "npm run site -- --demo && playwright test --config playwright.site.config.ts",
     "coletar": "node scripts/coletar-resultados.mjs",
     "mapear": "node scripts/mapear-toolshop.mjs",
     "checar": "node scripts/checar-seletores.mjs",

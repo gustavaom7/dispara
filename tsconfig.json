@@ -15,7 +15,9 @@
     "ambiente.ts",
     "fixtures.ts",
     "playwright.config.ts",
+    "playwright.site.config.ts",
     "paginas/**/*.ts",
-    "exemplo-autor/**/*.ts"
+    "exemplo-autor/**/*.ts",
+    "tests/site/**/*.ts"
   ]
 }

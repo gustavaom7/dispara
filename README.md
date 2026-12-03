@@ -26,6 +26,8 @@ The recorded Favorites example generates a draft, catches a selector that does n
 - **Layered checks.** The suite covers browser journeys, API behavior, axe accessibility checks, and a Chromium mobile project for UI smoke tests. [Example specs](exemplo-autor/) · [Playwright configuration](playwright.config.ts)
 - **CI signal.** Pull requests run script checks and a smoke covering search and cart totals in desktop and mobile Chromium, plus the product API contract and a desktop guest checkout that creates an invoice in the local database. The smoke uses a fresh database and the Toolshop commit recorded in the selector map. The smoke runs without retries. The public suites run on `main`, on a schedule, and on demand. A separate public check compares three tracked defects with the stable run. A defect counts as detected when the stable case passes and every attempt in `com-bugs` fails with the expected signature. [Tracked defects](config/defeitos-esperados.json) · [CI workflow](.github/workflows/testes.yml)
 
+The same required CI job checks the English catalog overview at desktop and mobile widths. It verifies keyboard navigation, focus, and WCAG A/AA rules with axe. Run these checks with `npm run test:site` after installing Chromium.
+
 ## Run a catalog test locally
 
 ```sh
