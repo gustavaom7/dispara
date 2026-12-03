@@ -21,13 +21,27 @@ export class Checkout {
     await this.page.getByTestId('proceed-2-guest').click();
   }
 
-  async preencherEndereco(e: Endereco = ENDERECO_PADRAO) {
+  async preencherEndereco(e: Endereco = ENDERECO_PADRAO, { consultarCep = false } = {}) {
     await this.page.getByTestId('country').selectOption(e.pais);
     await this.page.getByTestId('postal_code').fill(e.cep);
-    await this.page.getByTestId('house_number').fill(e.numero);
-    await this.page.getByTestId('street').fill(e.rua);
-    await this.page.getByTestId('city').fill(e.cidade);
-    await this.page.getByTestId('state').fill(e.estado);
+    const numero = this.page.getByTestId('house_number');
+    const rua = this.page.getByTestId('street');
+    const cidade = this.page.getByTestId('city');
+    if (consultarCep) {
+      // O Toolshop local gera endereço pelo CEP e confere a localidade ao criar a fatura.
+      const [resposta] = await Promise.all([
+        this.page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/postcode-lookup'),
+        numero.fill(e.numero),
+      ]);
+      expect(resposta.ok(), `Consulta de CEP respondeu ${resposta.status()}`).toBeTruthy();
+      await expect(rua).not.toHaveValue('');
+      await expect(cidade).not.toHaveValue('');
+    } else {
+      await numero.fill(e.numero);
+      await rua.fill(e.rua);
+      await cidade.fill(e.cidade);
+      await this.page.getByTestId('state').fill(e.estado);
+    }
     await this.page.getByTestId('proceed-3').click();
   }
 
