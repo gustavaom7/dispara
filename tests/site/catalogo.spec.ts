@@ -8,7 +8,7 @@ function linhaDeBusca(page: Page) {
   return page.locator('.linha').filter({ has: page.getByRole('button', { name: 'Busca', exact: true }) });
 }
 
-test('copia o comando com o ambiente e a conta selecionados e mantém as escolhas após recarregar', async ({ page }) => {
+async function registrarCopias(page: Page) {
   const copias: string[] = [];
   await page.exposeFunction('registrarCopia', (texto: string) => { copias.push(texto); });
   await page.addInitScript(() => {
@@ -17,6 +17,19 @@ test('copia o comando com o ambiente e a conta selecionados e mantém as escolha
       value: { writeText: (texto: string) => janela.registrarCopia(texto) },
     });
   });
+  return copias;
+}
+
+async function recusarClipboard(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => { throw new DOMException('Clipboard access denied', 'NotAllowedError'); } },
+    });
+  });
+}
+
+test('copia o comando com o ambiente e a conta selecionados e mantém as escolhas após recarregar', async ({ page }) => {
+  const copias = await registrarCopias(page);
   await page.goto(`${catalogo}#testes`);
 
   const linha = linhaDeBusca(page);
@@ -34,11 +47,7 @@ test('copia o comando com o ambiente e a conta selecionados e mantém as escolha
 });
 
 test('mostra e seleciona o comando para cópia manual quando o navegador recusa o acesso', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: async () => { throw new DOMException('Clipboard access denied', 'NotAllowedError'); } },
-    });
-  });
+  await recusarClipboard(page);
   await page.goto(`${catalogo}#testes`);
   await linhaDeBusca(page).getByRole('button', { name: 'Copiar', exact: true }).click();
 
@@ -51,4 +60,43 @@ test('mostra e seleciona o comando para cópia manual quando o navegador recusa 
     .toBe('npm run t -- busca --ambiente=estavel --avatar=cliente');
   await dialogo.getByRole('button', { name: 'Fechar' }).click();
   await expect(dialogo).toBeHidden();
+});
+
+
+test('abre e compartilha um teste pelo link e volta ao catálogo com foco no teste', async ({ page }) => {
+  const copias = await registrarCopias(page);
+  await page.goto(`${catalogo}?preview=1#testes/busca`);
+  const detalhes = page.getByRole('complementary', { name: 'Detalhes do teste' });
+  await expect(detalhes.getByRole('heading', { name: 'Busca', exact: true })).toBeVisible();
+  await detalhes.getByRole('button', { name: 'Copiar link do teste' }).click();
+  await expect(page.getByRole('status')).toHaveText('Link do teste copiado');
+  expect(copias).toEqual([`${catalogo}#testes/busca`]);
+
+  await page.reload();
+  const fechar = detalhes.getByRole('button', { name: 'Fechar' });
+  await expect(fechar).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(detalhes).toBeHidden();
+  await expect(page).toHaveURL(/#testes$/);
+  await expect(linhaDeBusca(page).getByRole('button', { name: 'Busca', exact: true })).toBeFocused();
+
+  await page.goto(`${catalogo}#inicio`);
+  await expect(page.getByText('Os comandos que você copiar ficam aqui para rodar de novo.')).toBeVisible();
+});
+
+test('oferece a cópia manual do link do teste', async ({ page }) => {
+  await recusarClipboard(page);
+  await page.goto(`${catalogo}#testes`);
+  await linhaDeBusca(page).getByRole('button', { name: 'Busca', exact: true }).click();
+  await expect(page).toHaveURL(/#testes\/busca$/);
+  await page.getByRole('button', { name: 'Copiar link do teste' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Copiar link' });
+  await expect(dialogo.getByRole('textbox', { name: 'Link' })).toHaveValue(`${catalogo}#testes/busca`);
+});
+
+test('volta ao catálogo quando o link aponta para um teste inexistente', async ({ page }) => {
+  await page.goto(`${catalogo}#testes/nao-existe`);
+  await expect(page).toHaveURL(/#testes$/);
+  await expect(page.getByRole('heading', { name: 'Catálogo', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Teste não encontrado no catálogo');
 });
