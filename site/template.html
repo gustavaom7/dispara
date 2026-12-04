@@ -579,7 +579,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--tinta); 
 </div>
 <div class="paleta" id="modalCopia" hidden data-acao="fundo-modal">
   <div class="modal-caixa" role="dialog" aria-label="Copiar comando">
-    <h2>Copie o comando</h2>
+    <h2 id="copiaTitulo">Copie o comando</h2>
     <p class="muted" style="margin:0">Seu navegador não deixou copiar automaticamente. O texto já está selecionado: use Ctrl+C ou ⌘C.</p>
     <textarea id="copiaTexto" readonly aria-label="Comando"></textarea>
     <div style="display:flex;justify-content:end"><button class="btn" data-acao="fechar-modal">Fechar</button></div>
@@ -693,10 +693,22 @@ const DADOS = "__DADOS__";
     const t = $('toast'); t.innerHTML = icon('check') + `<span>${esc(msg)}</span>`; t.classList.add('on');
     clearTimeout(timerToast); timerToast = setTimeout(() => t.classList.remove('on'), 2400);
   }
+  function copiarTexto(texto, msg, rotulo = 'Comando') {
+    const manual = () => {
+      const modal = $('modalCopia'), campo = $('copiaTexto');
+      modal.querySelector('[role="dialog"]').setAttribute('aria-label', `Copiar ${rotulo.toLowerCase()}`);
+      $('copiaTitulo').textContent = `Copie o ${rotulo.toLowerCase()}`;
+      campo.setAttribute('aria-label', rotulo);
+      campo.value = texto;
+      modal.hidden = false;
+      campo.focus();
+      campo.select();
+    };
+    try { navigator.clipboard.writeText(texto).then(() => avisar(msg), manual); } catch { manual(); }
+  }
   function copiar(texto, msg = 'Comando copiado') {
     S.ultimo = { cmd: texto, t: Date.now() }; gravar('ultimo', S.ultimo);
-    const manual = () => { $('modalCopia').hidden = false; const ta = $('copiaTexto'); ta.value = texto; ta.focus(); ta.select(); };
-    try { navigator.clipboard.writeText(texto).then(() => avisar(msg), manual); } catch { manual(); }
+    copiarTexto(texto, msg);
     if (S.view === 'inicio') renderView();
   }
 
@@ -735,11 +747,15 @@ const DADOS = "__DADOS__";
     $('pessoa').innerHTML = `<span class="avatar">${iniciais(pessoa[0])}</span><div><b>${pessoa[0]}</b><small>${pessoa[1]}</small></div>`;
   }
 
+  const hashDoTeste = id => `#testes/${encodeURIComponent(id)}`;
+  function atualizarHash(hash) { try { history.replaceState(null, '', hash); } catch {} }
+
   function navegar(v) {
     if (!permitido(v)) v = 'inicio';
+    fecharDrawer();
     const mudouIdioma = v === 'overview' || S.view === 'overview';
     S.view = v;
-    try { history.replaceState(null, '', '#' + v); } catch {}
+    atualizarHash('#' + v);
     fecharMenu();
     render();
     window.scrollTo({ top: 0 });
@@ -1220,6 +1236,7 @@ const DADOS = "__DADOS__";
 
   function abrirRascunho(id, aba = 'casos') {
     if (!rascunhos.some(r => r.id === id)) return;
+    fecharDrawer();
     S.drawer = { tipo: 'rascunho', id, aba };
     renderDrawer();
     $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
@@ -1295,6 +1312,7 @@ const DADOS = "__DADOS__";
   function abrirDrawer(id, aba = 'rodar') {
     if (!testeDe(id)) return;
     S.drawer = { id, aba, modo: '' };
+    if (S.view === 'testes') atualizarHash(hashDoTeste(id));
     renderDrawer();
     $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
     $('scrim').classList.add('on');
@@ -1302,6 +1320,13 @@ const DADOS = "__DADOS__";
   }
   function fecharDrawer() {
     if (!S.drawer) return;
+    const { id } = S.drawer;
+    if (S.view === 'testes' && location.hash.startsWith('#testes/')) {
+      atualizarHash('#testes');
+      if ($('drawer').contains(document.activeElement)) {
+        $('view').querySelector(`[data-acao="abrir"][data-id="${CSS.escape(id)}"]`)?.focus();
+      }
+    }
     S.drawer = null;
     $('drawer').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true');
     if (!$('side').classList.contains('on')) $('scrim').classList.remove('on');
@@ -1345,7 +1370,7 @@ const DADOS = "__DADOS__";
       <div class="dw-cab">
         <div class="dw-topo"><div style="min-width:0"><small>${esc(nomeArea(t.area))}</small><h2>${esc(t.titulo)}</h2></div>
           <button class="ibtn" data-acao="fechar-drawer" aria-label="Fechar">${icon('x')}</button></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${tagsHtml(t.tags)}<span class="meta">${esc(t.arquivo)}<i class="sep"></i>atualizado ${esc(rel(Date.parse(t.atualizadoEm)))}</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${tagsHtml(t.tags)}<span class="meta">${esc(t.arquivo)}<i class="sep"></i>atualizado ${esc(rel(Date.parse(t.atualizadoEm)))}</span><button class="btn pq" data-acao="copiar-link-teste">${icon('copiar')}Copiar link do teste</button></div>
         <div class="abas" role="tablist">${[['rodar', 'Rodar'], ['codigo', 'Código'], ['historico', `Histórico (${runs.length})`]].map(([a, n]) =>
           `<button role="tab" data-acao="aba" data-aba="${a}" aria-selected="${d.aba === a}">${n}</button>`).join('')}</div>
       </div>
@@ -1399,6 +1424,11 @@ const DADOS = "__DADOS__";
     'fechar-drawer': fecharDrawer,
     aba: el => { S.drawer.aba = el.dataset.aba; renderDrawer(); },
     modo: el => { S.drawer.modo = el.dataset.m; renderDrawer(); },
+    'copiar-link-teste': () => {
+      const url = new URL(hashDoTeste(S.drawer.id), location.href);
+      url.search = '';
+      copiarTexto(url.href, 'Link do teste copiado', 'Link');
+    },
     'copiar-drawer': () => { const t = testeDe(S.drawer.id), s = selDe(t); copiar(comando([t.id], s.amb, s.av, S.drawer.modo)); },
     'copiar-teste': el => { const t = testeDe(el.dataset.id), s = selDe(t); copiar(comando([t.id], s.amb, s.av)); },
     'copiar-exec': el => { const e = execucoes.find(x => x.id === el.dataset.id); copiar(comando([e.teste], e.ambiente, e.avatar)); },
@@ -1462,9 +1492,18 @@ const DADOS = "__DADOS__";
   // ---------- início ----------
   $('demo').hidden = !demo;
   $('espaco').textContent = 'Toolshop';
-  const inicial = location.hash.slice(1);
-  if (VIEWS[inicial] && permitido(inicial)) S.view = inicial;
-  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== S.view) navegar(v); });
-  render();
+  function aplicarRota() {
+    const rota = location.hash.slice(1);
+    if (!rota && S.view === 'inicio') { render(); return; }
+    if (!rota.startsWith('testes/')) { navegar(rota); return; }
+
+    navegar('testes');
+    let id;
+    try { id = decodeURIComponent(rota.slice('testes/'.length)); } catch {}
+    if (testeDe(id)) abrirDrawer(id);
+    else avisar('Teste não encontrado no catálogo');
+  }
+  window.addEventListener('hashchange', aplicarRota);
+  aplicarRota();
 })();
 </script>
