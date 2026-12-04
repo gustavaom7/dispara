@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-03T20:42:07.863Z",
+  "geradoEm": "2026-12-04T20:53:15.415Z",
   "testes": [
     {
       "id": "paginas-principais",
@@ -302,8 +302,8 @@
       ],
       "qtdTestes": 1,
       "exigeAvatar": null,
-      "hash": "f3cf0c0d75fb59bd",
-      "atualizadoEm": "2026-12-03T20:42:07.863Z",
+      "hash": "82f075c6f6837f6b",
+      "atualizadoEm": "2026-12-04T20:53:15.414Z",
       "avisos": []
     },
     {
