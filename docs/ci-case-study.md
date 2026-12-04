@@ -20,3 +20,5 @@ The local smoke checks search and verifies that two units reach the cart and the
 The workflow caches the built API and Nginx images for the exact Toolshop revision and runner platform. Every smoke still starts fresh containers and recreates the database. With an empty cache, the runner builds the images from the pinned checkout. [Workflow](../.github/workflows/testes.yml)
 
 In two runs of the same commit, the cold smoke took 5 min 02 s and the cached smoke took 2 min 20 s. All three cases in that baseline passed in both runs. [Cold job](https://github.com/gustavaom7/dispara/actions/runs/47129512482/job/144335619631) · [Cached job](https://github.com/gustavaom7/dispara/actions/runs/47129512482/job/144339608941)
+
+The public stable checkout returned HTTP `422` when a manually entered city differed from Toolshop’s postcode response. The published scenario now uses the postcode lookup in both the stable and local environments and waits for the address fields to match the response before submitting the test invoice. [Failing public job](https://github.com/gustavaom7/dispara/actions/runs/47223777702/job/144673096874) · [Checkout page object](../paginas/checkout.ts)

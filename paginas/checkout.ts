@@ -27,20 +27,23 @@ export class Checkout {
     const numero = this.page.getByTestId('house_number');
     const rua = this.page.getByTestId('street');
     const cidade = this.page.getByTestId('city');
+    const estado = this.page.getByTestId('state');
     if (consultarCep) {
-      // O Toolshop local gera endereço pelo CEP e confere a localidade ao criar a fatura.
+      // O Toolshop confere a localidade retornada pela consulta ao criar a fatura.
       const [resposta] = await Promise.all([
         this.page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname === '/postcode-lookup'),
         numero.fill(e.numero),
       ]);
       expect(resposta.ok(), `Consulta de CEP respondeu ${resposta.status()}`).toBeTruthy();
-      await expect(rua).not.toHaveValue('');
-      await expect(cidade).not.toHaveValue('');
+      const endereco = await resposta.json() as { street: string; city: string; state: string };
+      await expect(rua).toHaveValue(endereco.street);
+      await expect(cidade).toHaveValue(endereco.city);
+      await expect(estado).toHaveValue(endereco.state);
     } else {
       await numero.fill(e.numero);
       await rua.fill(e.rua);
       await cidade.fill(e.cidade);
-      await this.page.getByTestId('state').fill(e.estado);
+      await estado.fill(e.estado);
     }
     await this.page.getByTestId('proceed-3').click();
   }

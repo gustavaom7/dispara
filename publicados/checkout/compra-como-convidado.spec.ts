@@ -12,7 +12,8 @@ test('compra como convidado até o número da fatura @destrutivo', async ({ ambi
     await carrinho.avancar();
   });
   await test.step('identificação como convidado', () => checkout.continuarComoConvidado(pessoa));
-  await test.step('endereço', () => checkout.preencherEndereco(undefined, { consultarCep: ambiente.id === 'toolshop-local' }));
+  const consultarCep = ['estavel', 'toolshop-local'].includes(ambiente.id);
+  await test.step('endereço', () => checkout.preencherEndereco(undefined, { consultarCep }));
   await test.step('pagamento na entrega', () => checkout.pagarNaEntrega());
 
   // O número da fatura vem dentro do texto de confirmação, sem elemento próprio
