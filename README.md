@@ -18,7 +18,7 @@ The recorded Favorites example generates a draft, catches a selector that does n
 
 1. **Author and review.** Write a Playwright spec or start from an AI-generated draft. The generator validates the draft against the versioned selector map and the project's test conventions. A reviewer checks the behavior before approving it.
 2. **Publish and run.** Publishing creates a versioned catalog and scrubs sensitive values from specs. Sync updates untouched local copies and puts incoming versions of locally edited tests in `.novidades/`. Teammates can choose what to run from the catalog and share a direct link to the Run, Code, or History tab of a published test. [Publish script](scripts/publicar.mjs) · [Sync script](scripts/sincronizar.mjs)
-3. **Read the evidence.** GitHub Actions runs UI, API, accessibility, and mobile smoke coverage against [Toolshop](https://practicesoftwaretesting.com). The catalog shows execution history and triage. Triage uses Claude when configured and falls back to local rules. [CI workflow](.github/workflows/testes.yml)
+3. **Read the evidence.** GitHub Actions runs UI, API, accessibility, and mobile smoke coverage against [Toolshop](https://practicesoftwaretesting.com). The catalog shows execution history and triage. The GitHub Actions summary links each test directly to its history in the catalog. Triage uses Claude when configured and falls back to local rules. [CI workflow](.github/workflows/testes.yml)
 
 ## Test design
 
