@@ -294,6 +294,10 @@ jobs:
           if [ -d relatorios ]; then cp -r relatorios site/dist/relatorios; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: site/dist }
+        with:
+          path: site/dist
+          name: github-pages-${{ github.run_attempt }}
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
