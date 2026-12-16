@@ -80,3 +80,12 @@ test('resumo do smoke mostra duração e contagens sem aprovar execução incomp
     assert.equal(resumoSmoke({ stats: { ...stats, ...alteracao } }).passou, false);
   }
 });
+
+test('resumo do CI vincula cada arquivo ao histórico pelo ID do teste', async () => {
+  const { resumoMarkdown } = await import('../resumo-ci.mjs');
+  const execs = coletar(relatorio, { ambiente: 'estavel' });
+  const md = resumoMarkdown(execs, { catalogo: 'https://exemplo.github.io/dispara?preview=1#inicio' });
+  assert.ok(md.includes('[api/produtos.spec.ts](<https://exemplo.github.io/dispara/#testes/produtos/historico>)'));
+  assert.ok(md.includes('[conta/login.spec.ts](<https://exemplo.github.io/dispara/#testes/login/historico>)'));
+  assert.doesNotMatch(resumoMarkdown(execs), /#testes\//);
+});

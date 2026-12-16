@@ -224,7 +224,7 @@ jobs:
 
       - name: Resumo na página da execução
         if: ${{ !cancelled() }}
-        run: npm run -s resumo -- parcial/${{ matrix.ambiente }}.json --relatorio "$PAGES_URL/relatorios/${{ matrix.ambiente }}/cliente/" >> "$GITHUB_STEP_SUMMARY"
+        run: npm run -s resumo -- parcial/${{ matrix.ambiente }}.json --relatorio "$PAGES_URL/relatorios/${{ matrix.ambiente }}/cliente/" --catalogo "$PAGES_URL" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -261,9 +261,12 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -294,6 +297,23 @@ jobs:
           if [ -d relatorios ]; then cp -r relatorios site/dist/relatorios; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: site/dist }
+        with:
+          path: site/dist
+          name: ${{ env.PAGES_ARTIFACT }}
+      - name: Aguarda o artefato aparecer na API do GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tentativa in {1..12}; do
+            if quantidade=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              -f name="$PAGES_ARTIFACT" --jq '.total_count') && [ "$quantidade" = 1 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::O artefato $PAGES_ARTIFACT não ficou disponível para publicação."
+          exit 1
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
