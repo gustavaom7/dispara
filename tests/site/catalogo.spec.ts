@@ -100,3 +100,27 @@ test('volta ao catálogo quando o link aponta para um teste inexistente', async 
   await expect(page.getByRole('heading', { name: 'Catálogo', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Teste não encontrado no catálogo');
 });
+
+test('compartilha a aba Histórico e restaura a aba a partir do link', async ({ page }) => {
+  const copias = await registrarCopias(page);
+  await page.goto(`${catalogo}#testes/busca`);
+  const detalhes = page.getByRole('complementary', { name: 'Detalhes do teste' });
+  const historico = detalhes.getByRole('tab', { name: /^Histórico/ });
+  await historico.click();
+  await expect(historico).toBeFocused();
+  await expect(page).toHaveURL(/#testes\/busca\/historico$/);
+  await detalhes.getByRole('button', { name: 'Copiar link do teste' }).click();
+  await expect(page.getByRole('status')).toHaveText('Link do teste copiado');
+  expect(copias).toEqual([`${catalogo}#testes/busca/historico`]);
+
+  await page.reload();
+  await expect(historico).toHaveAttribute('aria-selected', 'true');
+  await detalhes.getByRole('tab', { name: 'Código' }).click();
+  await expect(page).toHaveURL(/#testes\/busca\/codigo$/);
+  await page.reload();
+  await expect(detalhes.getByRole('tab', { name: 'Código' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.goto(`${catalogo}#testes/busca/aba-antiga`);
+  await expect(detalhes.getByRole('tab', { name: 'Rodar' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/#testes\/busca$/);
+});

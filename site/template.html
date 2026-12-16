@@ -747,7 +747,7 @@ const DADOS = "__DADOS__";
     $('pessoa').innerHTML = `<span class="avatar">${iniciais(pessoa[0])}</span><div><b>${pessoa[0]}</b><small>${pessoa[1]}</small></div>`;
   }
 
-  const hashDoTeste = id => `#testes/${encodeURIComponent(id)}`;
+  const hashDoTeste = (id, aba) => `#testes/${encodeURIComponent(id)}${aba === 'rodar' ? '' : '/' + aba}`;
   function atualizarHash(hash) { try { history.replaceState(null, '', hash); } catch {} }
 
   function navegar(v) {
@@ -1312,7 +1312,7 @@ const DADOS = "__DADOS__";
   function abrirDrawer(id, aba = 'rodar') {
     if (!testeDe(id)) return;
     S.drawer = { id, aba, modo: '' };
-    if (S.view === 'testes') atualizarHash(hashDoTeste(id));
+    if (S.view === 'testes') atualizarHash(hashDoTeste(id, aba));
     renderDrawer();
     $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false');
     $('scrim').classList.add('on');
@@ -1422,10 +1422,16 @@ const DADOS = "__DADOS__";
     abrir: el => abrirDrawer(el.dataset.id, el.dataset.aba),
     'abrir-rascunho': el => abrirRascunho(el.dataset.id, el.dataset.aba),
     'fechar-drawer': fecharDrawer,
-    aba: el => { S.drawer.aba = el.dataset.aba; renderDrawer(); },
+    aba: el => {
+      const d = S.drawer;
+      d.aba = el.dataset.aba;
+      if (S.view === 'testes' && d.tipo !== 'rascunho') atualizarHash(hashDoTeste(d.id, d.aba));
+      renderDrawer();
+      $('drawer').querySelector('[role="tab"][aria-selected="true"]')?.focus();
+    },
     modo: el => { S.drawer.modo = el.dataset.m; renderDrawer(); },
     'copiar-link-teste': () => {
-      const url = new URL(hashDoTeste(S.drawer.id), location.href);
+      const url = new URL(hashDoTeste(S.drawer.id, S.drawer.aba), location.href);
       url.search = '';
       copiarTexto(url.href, 'Link do teste copiado', 'Link');
     },
@@ -1498,9 +1504,11 @@ const DADOS = "__DADOS__";
     if (!rota.startsWith('testes/')) { navegar(rota); return; }
 
     navegar('testes');
+    const [, segmentoId, segmentoAba] = rota.split('/');
+    const aba = ['codigo', 'historico'].includes(segmentoAba) ? segmentoAba : 'rodar';
     let id;
-    try { id = decodeURIComponent(rota.slice('testes/'.length)); } catch {}
-    if (testeDe(id)) abrirDrawer(id);
+    try { id = decodeURIComponent(segmentoId); } catch {}
+    if (testeDe(id)) abrirDrawer(id, aba);
     else avisar('Teste não encontrado no catálogo');
   }
   window.addEventListener('hashchange', aplicarRota);
